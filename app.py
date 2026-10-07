@@ -29,3 +29,12 @@ def redirect(code: str):
         from fastapi import HTTPException
         raise HTTPException(status_code=404, detail="URL not found")
     return {"original_url": original}
+
+# M3: click tracking stub
+from pydantic import BaseModel
+from datetime import datetime
+class Click(BaseModel):
+    code: str
+    ip: str
+    timestamp: datetime
+clicks = []
