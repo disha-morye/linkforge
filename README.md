@@ -12,4 +12,38 @@ Domain: Backend / SaaS | Stack: Python, FastAPI, PostgreSQL, Docker
 - M7: Docker + docker-compose (app + postgres), local dev docs
 - M8: README polish, API reference, LICENSE, tag v1.0.0
 
-Status: M1 started.
+Status: M1 complete.
+
+## ASCII Architecture
+
+```text
+┌─────────────────────────┐
+│  LinkForge URL Shortener │
+│  • API: POST /shorten    │
+│  • Redirect: GET /{code }│
+│  • Analytics: GET /{code}/stats │
+└─────────────────────────┘
+```
+
+## Installation
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+## Usage
+
+```bash
+# Start the server
+uvicorn app:app --reload
+
+# Shorten a URL
+curl -X POST http://localhost:8000/shorten \
+  -d '{"url": "https://example.com"}' \
+  -H 'Content-Type: application/json'
+
+# Redirect
+curl http://localhost:8000/abc123
+```
