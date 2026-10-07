@@ -12,7 +12,7 @@ Domain: Backend / SaaS | Stack: Python, FastAPI, PostgreSQL, Docker
 - M7: Docker + docker-compose (app + postgres), local dev docs
 - M8: README polish, API reference, LICENSE, tag v1.0.0
 
-Status: M1 complete.
+Status: M2 started.
 
 ## ASCII Architecture
 
@@ -34,6 +34,21 @@ pip install -r requirements.txt
 ```
 
 ## Usage
+
+```bash
+# Start the server
+uvicorn app:app --reload
+
+# Shorten a URL
+curl -X POST http://localhost:8000/shorten \
+  -d '{"url": "https://example.com"}' \
+  -H 'Content-Type: application/json'
+
+# Redirect
+curl http://localhost:8000/abc123
+```
+
+## Usage API
 
 ```bash
 # Start the server
