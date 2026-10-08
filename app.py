@@ -47,3 +47,22 @@ async def redirect(code: str, request: Request):
     )
     clicks.append(click)
     return {"original_url": original}
+
+
+@app.get("/{code}/stats")
+def stats_for_code(code: str):
+    hits = [c for c in clicks if c.code == code]
+    return {
+        "code": code,
+        "clicks": len(hits),
+        "details": [{"ip": c.ip, "ts": c.timestamp.isoformat()} for c in hits],
+    }
+
+
+@app.get("/stats")
+def daily_aggregate():
+    """Daily click aggregate endpoint."""
+    from collections import Counter
+
+    daily = Counter(c.timestamp.strftime("%Y-%m-%d") for c in clicks)
+    return {"daily": dict(daily), "total_clicks": len(clicks)}
