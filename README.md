@@ -3,6 +3,7 @@
 Domain: Backend / SaaS | Stack: Python, FastAPI, PostgreSQL, Docker
 
 ## Milestones
+
 - M1: project scaffold (repo layout, venv/uv, config, CI stub), README with ASCII architecture
 - M2: core shorten API (POST /shorten, GET /{code} redirect, unique codes, 404 handling)
 - M3: click tracking (record ip geo, user-agent, referrer, timestamp; migration + indexes)
@@ -12,7 +13,7 @@ Domain: Backend / SaaS | Stack: Python, FastAPI, PostgreSQL, Docker
 - M7: Docker + docker-compose (app + postgres), local dev docs
 - M8: README polish, API reference, LICENSE, tag v1.0.0
 
-Status: M2 started.
+**Status:** M3 in progress — click tracking recording implemented.
 
 ## ASCII Architecture
 
@@ -20,7 +21,7 @@ Status: M2 started.
 ┌─────────────────────────┐
 │  LinkForge URL Shortener │
 │  • API: POST /shorten    │
-│  • Redirect: GET /{code }│
+│  • Redirect: GET /{code} │
 │  • Analytics: GET /{code}/stats │
 └─────────────────────────┘
 ```
@@ -44,7 +45,7 @@ curl -X POST http://localhost:8000/shorten \
   -d '{"url": "https://example.com"}' \
   -H 'Content-Type: application/json'
 
-# Redirect
+# Redirect (records a click)
 curl http://localhost:8000/abc123
 ```
 
@@ -59,6 +60,14 @@ curl -X POST http://localhost:8000/shorten \
   -d '{"url": "https://example.com"}' \
   -H 'Content-Type: application/json'
 
-# Redirect
+# Redirect (records a click)
 curl http://localhost:8000/abc123
 ```
+
+## Click Tracking
+
+The redirect endpoint records clicks with IP, User-Agent, and timestamp. See M3 for details.
+
+## License
+
+MIT
