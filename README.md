@@ -71,3 +71,4 @@ The redirect endpoint records clicks with IP, User-Agent, and timestamp. See M3 
 ## License
 
 MIT
+# M5: link management stub (delete /{code}, expiry placeholder, rate-limit middleware)
