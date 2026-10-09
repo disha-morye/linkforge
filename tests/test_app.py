@@ -1,13 +1,16 @@
 import pytest
 from datetime import datetime
 from fastapi.testclient import TestClient
-from app import app, url_store, clicks
+from app import app, url_store, clicks, expiry_store, rate_limit_counts
+from datetime import datetime, timedelta
 
 
 @pytest.fixture(autouse=True)
 def reset_state():
     url_store.clear()
     clicks.clear()
+    expiry_store.clear()
+    rate_limit_counts.clear()
     yield
 
 
@@ -61,3 +64,46 @@ def test_redirect_records_click(client):
     assert click.code == code
     assert click.ip == "testclient"
     assert isinstance(click.timestamp, datetime)
+
+
+def test_delete_link(client):
+    # Create a link first
+    client.post("/shorten", json={"url": "https://example.com"})
+    code = list(url_store.keys())[0]
+
+    # Delete the link
+    resp = client.delete(f"/{code}")
+    assert resp.status_code == 200
+    assert resp.json()["message"] == f"Link {code} deleted"
+    assert code not in url_store
+
+    # Try to redirect deleted link - should fail
+    resp = client.get(f"/{code}")
+    assert resp.status_code == 404
+
+
+def test_rate_limit(client):
+    # Create a link
+    client.post("/shorten", json={"url": "https://example.com"})
+    code = list(url_store.keys())[0]
+
+    # Make requests up to rate limit
+    for _ in range(10):  # RATE_LIMIT_PER_MINUTE = 10
+        resp = client.get(f"/{code}")
+        assert resp.status_code == 200
+
+    # Next request should fail with rate limit
+    resp = client.get(f"/{code}")
+    assert resp.status_code == 429
+    assert resp.json()["detail"] == "Rate limit exceeded"
+
+
+def test_admin_list_links(client):
+    client.post("/shorten", json={"url": "https://example.com"})
+    client.post("/shorten", json={"url": "https://example.org"})
+    
+    resp = client.get("/admin/links")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert "links" in data
+    assert len(data["links"]) == 2

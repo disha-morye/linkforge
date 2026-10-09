@@ -1,19 +1,27 @@
 # LinkForge API
-from fastapi import FastAPI, Request, HTTPException
+from fastapi import FastAPI, Request, HTTPException, Depends
+from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from pydantic import BaseModel
-from datetime import datetime
+from datetime import datetime, timedelta
+import uuid
 
 app = FastAPI(title="LinkForge")
 
 url_store = {}
 clicks = []
+expiry_store = {}  # code -> expiry_time
+rate_limit_counts = {}  # code -> request_count
 
+# Simple rate limiting: 10 requests per minute per code
+RATE_LIMIT_PER_MINUTE = 10
 
-class Click(BaseModel):
-    code: str
-    ip: str
-    timestamp: datetime
-
+def check_rate_limit(code: str):
+    """Check if the code has exceeded rate limit."""
+    if code not in rate_limit_counts:
+        rate_limit_counts[code] = 0
+    if rate_limit_counts[code] >= RATE_LIMIT_PER_MINUTE:
+        raise HTTPException(status_code=429, detail="Rate limit exceeded")
+    rate_limit_counts[code] += 1
 
 @app.get("/")
 def root():
@@ -32,9 +40,23 @@ def shorten(request: Request, url: str):
     return {"code": code, "short_url": f"http://localhost:8000/{code}"}
 
 
+@app.delete("/{code}")
+def delete_link(code: str):
+    """Delete a link by its code."""
+    check_rate_limit(code)
+    if code not in url_store:
+        raise HTTPException(status_code=404, detail="Link not found")
+    del url_store[code]
+    # Clean up expiry if it existed
+    if code in expiry_store:
+        del expiry_store[code]
+    return {"message": f"Link {code} deleted"}
+
+
 @app.get("/{code}")
 async def redirect(code: str, request: Request):
     """Redirect a short code to the original URL and record a click."""
+    check_rate_limit(code)
     original = url_store.get(code)
     if original is None:
         raise HTTPException(status_code=404, detail="URL not found")
@@ -66,3 +88,29 @@ def daily_aggregate():
 
     daily = Counter(c.timestamp.strftime("%Y-%m-%d") for c in clicks)
     return {"daily": dict(daily), "total_clicks": len(clicks)}
+
+
+class Click(BaseModel):
+    code: str
+    ip: str
+    timestamp: datetime
+
+
+# OAuth2 dependency for protected endpoints (optional)
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
+
+@app.get("/token")
+def token(form: OAuth2PasswordRequestForm = Depends()):
+    """Dummy token endpoint - in a real app this would validate tokens."""
+    return {"access_token": "fake-token", "token_type": "bearer"}
+
+@app.get("/admin/links")
+def list_links():
+    """Admin endpoint to list all active links."""
+    return {"links": list(url_store.keys())}
+
+
+# Initialize rate limit counters on startup
+for code in url_store.values():
+    if code not in rate_limit_counts:
+        rate_limit_counts[code] = 0
