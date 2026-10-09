@@ -23,6 +23,13 @@ def check_rate_limit(code: str):
         raise HTTPException(status_code=429, detail="Rate limit exceeded")
     rate_limit_counts[code] += 1
 
+
+def check_expiry(code: str) -> bool:
+    """Check if a link has expired and should be removed."""
+    if code not in expiry_store:
+        return True  # Expired (no record)
+    return expiry_store[code]['expires_at'] < datetime.now().isoformat()
+
 @app.get("/")
 def root():
     return {"message": "LinkForge API"}
@@ -103,6 +110,14 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
 def token(form: OAuth2PasswordRequestForm = Depends()):
     """Dummy token endpoint - in a real app this would validate tokens."""
     return {"access_token": "fake-token", "token_type": "bearer"}
+
+@app.post("/{code}/expire")
+def expire_link(code: str, days: int = 7):
+    """Set expiry for a link (M5)."""
+    if code not in url_store:
+        raise HTTPException(status_code=404, detail="Link not found")
+    expiry_store[code] = {"expires_at": (datetime.now() + timedelta(days=days)).isoformat()}
+    return {"message": f"Link {code} expires in {days} days"}
 
 @app.get("/admin/links")
 def list_links():
