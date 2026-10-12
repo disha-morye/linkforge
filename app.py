@@ -7,6 +7,11 @@ import uuid
 
 app = FastAPI(title="LinkForge")
 
+
+class ShortenRequest(BaseModel):
+    url: str
+
+
 url_store = {}
 clicks = []
 expiry_store = {}  # code -> expiry_time
@@ -36,14 +41,25 @@ def root():
 
 
 @app.post("/shorten")
-def shorten(request: Request, url: str):
+async def shorten(request: Request, url: str | None = None):
     """Shorten a URL and return a short code."""
-    import uuid
+    final_url = url
+
+    if request.headers.get("content-type", "").startswith("application/json"):
+        try:
+            payload = await request.json()
+        except Exception:
+            payload = {}
+        if isinstance(payload, dict):
+            final_url = payload.get("url", final_url)
+
+    if not final_url:
+        raise HTTPException(status_code=422, detail="URL required")
 
     code = str(uuid.uuid4())[:6].upper()
     while code in url_store:
         code = str(uuid.uuid4())[:6].upper()
-    url_store[code] = url
+    url_store[code] = final_url
     return {"code": code, "short_url": f"http://localhost:8000/{code}"}
 
 
@@ -104,12 +120,12 @@ class Click(BaseModel):
 
 
 # OAuth2 dependency for protected endpoints (optional)
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
+# oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
 
-@app.get("/token")
-def token(form: OAuth2PasswordRequestForm = Depends()):
-    """Dummy token endpoint - in a real app this would validate tokens."""
-    return {"access_token": "fake-token", "token_type": "bearer"}
+# @app.get("/token")
+# def token(form: OAuth2PasswordRequestForm = Depends()):
+#     """Dummy token endpoint - in a real app this would validate tokens."""
+#     return {"access_token": "fake-token", "token_type": "bearer"}
 
 @app.post("/{code}/expire")
 def expire_link(code: str, days: int = 7):
