@@ -34,6 +34,16 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+## Docker Usage
+
+```bash
+docker compose build
+docker compose up -d
+```
+
+The app will be available at http://localhost:8000
+The PostgreSQL database is available on port 5432 locally.
+
 ## Usage
 
 ```bash
