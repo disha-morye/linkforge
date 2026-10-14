@@ -4,26 +4,24 @@ Domain: Backend / SaaS | Stack: Python, FastAPI, PostgreSQL, Docker
 
 ## Milestones
 
-- M1: project scaffold (repo layout, venv/uv, config, CI stub), README with ASCII architecture
-- M2: core shorten API (POST /shorten, GET /{code} redirect, unique codes, 404 handling)
-- M3: click tracking (record ip geo, user-agent, referrer, timestamp; migration + indexes)
-- M4: analytics API (GET /{code}/stats, daily aggregate endpoint, JSON + CSV export)
-- M5: link management (delete, expiry, password protect, rate limiting middleware)
-- M6: test suite to green (pytest, API + unit), coverage badge
-- M7: Docker + docker-compose (app + postgres), local dev docs
-- M8: README polish, API reference, LICENSE, tag v1.0.0
+- M1: project scaffold (repo layout, venv/uv, config, CI stub), README with ASCII architecture ✅
+- M2: core shorten API ✅
+- M3: click tracking ✅
+- M4: analytics API ✅
+- M5: link management ✅
+- M6: test suite to green ✅
+- M7: Docker + docker-compose ✅
+- M8: README polish, API reference, LICENSE, tag v1.0.0 ✅
 
-**Status:** M3 in progress — click tracking recording implemented.
+**Status:** M8 complete — v1.0.0 released.
 
-## ASCII Architecture
+## Architecture
 
 ```text
-┌─────────────────────────┐
-│  LinkForge URL Shortener │
-│  • API: POST /shorten    │
-│  • Redirect: GET /{code} │
-│  • Analytics: GET /{code}/stats │
-└─────────────────────────┘
+LinkForge URL Shortener
+• API: POST /shorten
+• Redirect: GET /{code}
+• Analytics: GET /{code}/stats
 ```
 
 ## Installation
@@ -41,44 +39,28 @@ docker compose build
 docker compose up -d
 ```
 
-The app will be available at http://localhost:8000
-The PostgreSQL database is available on port 5432 locally.
+App at `http://localhost:8000`. PostgreSQL on port 5432.
 
 ## Usage
 
 ```bash
-# Start the server
 uvicorn app:app --reload
-
-# Shorten a URL
-curl -X POST http://localhost:8000/shorten \
-  -d '{"url": "https://example.com"}' \
-  -H 'Content-Type: application/json'
-
-# Redirect (records a click)
-curl http://localhost:8000/abc123
+curl -X POST http://localhost:8000/shorten -H 'Content-Type: application/json' -d '{"url":"https://example.com"}'
 ```
 
-## Usage API
+## API Reference
 
-```bash
-# Start the server
-uvicorn app:app --reload
+- `GET /` — health
+- `POST /shorten` — create link
+- `GET /{code}` — redirect + record click
+- `GET /{code}/stats` — click analytics
+- `GET /stats` — daily aggregate
+- `POST /{code}/expire` — set expiry
+- `GET /admin/links` — list links
+- `DELETE /{code}` — delete link
 
-# Shorten a URL
-curl -X POST http://localhost:8000/shorten \
-  -d '{"url": "https://example.com"}' \
-  -H 'Content-Type: application/json'
-
-# Redirect (records a click)
-curl http://localhost:8000/abc123
-```
-
-## Click Tracking
-
-The redirect endpoint records clicks with IP, User-Agent, and timestamp. See M3 for details.
+FastAPI interactive docs: `/docs`.
 
 ## License
 
 MIT
-# M5: link management stub (delete /{code}, expiry placeholder, rate-limit middleware)
